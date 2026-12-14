@@ -28,37 +28,70 @@ def main():
         else:
             ans = total
     else:
-        sample = toks[4:904:3]
-        it = map(int, toks)
-        next(it)
-        next(it)
         parent = list(range(n))
         size = [1] * n
-        total=0
-        rem=n-1
-        if sample and 5 * sum(len(t) == 1 for t in sample) >= len(sample):
-            buckets = [[] for _ in range(10)]
+        total = 0
+        rem = n - 1
+        sample = toks[4:904:3]
+        bound = 0
+        if sample and len(toks) > 9000:
+            c1 = c2 = c3 = neg = 0
+            for t in sample:
+                lt = len(t)
+                if lt <= 3:
+                    c3 += 1
+                    if lt <= 2:
+                        c2 += 1
+                        if lt == 1:
+                            c1 += 1
+                if t[:1] == b'-':
+                    neg += 1
+            if not neg and 5 * c3 >= 4 * len(sample):
+                bound = 10 if 5 * c1 >= 4 * len(sample) else 100 if 5 * c2 >= 4 * len(sample) else 1000
+        if bound:
+            s = n.bit_length()
+            mask = (1 << s) - 1
+            buckets = [[] for _ in range(bound)]
             over = []
+            it = map(int, toks); next(it); next(it)
             for u, v, w in zip(it, it, it):
-                if w < 10:
-                    buckets[w].append(u << 16 | v)
+                if 0 <= w < bound:
+                    buckets[w].append(u << s | v)
                 else:
-                    over.append(w << 32 | u << 16 | v)
+                    over.append((w, u, v))
             over.sort()
-            for w in range(10):
+            oi = 0
+            while rem and oi < len(over) and over[oi][0] < 0:
+                w, u, v = over[oi]; oi += 1
+                ru = parent[u]
+                while parent[ru] != ru:
+                    ru = parent[ru]
+                parent[u] = ru
+                rv = parent[v]
+                while parent[rv] != rv:
+                    rv = parent[rv]
+                parent[v] = rv
+                if ru != rv:
+                    if size[ru] < size[rv]:
+                        ru, rv = rv, ru
+                    parent[rv] = ru
+                    size[ru] += size[rv]
+                    total += w
+                    rem -= 1
+            for w in range(bound):
+                if not rem:
+                    break
                 for e in buckets[w]:
-                    u = e >> 16
-                    v = e & 65535
+                    u = e >> s
+                    v = e & mask
                     ru = parent[u]
-                    if ru != u:
-                        while parent[ru] != ru:
-                            ru = parent[ru]
-                        parent[u] = ru
+                    while parent[ru] != ru:
+                        ru = parent[ru]
+                    parent[u] = ru
                     rv = parent[v]
-                    if rv != v:
-                        while parent[rv] != rv:
-                            rv = parent[rv]
-                        parent[v] = rv
+                    while parent[rv] != rv:
+                        rv = parent[rv]
+                    parent[v] = rv
                     if ru != rv:
                         if size[ru] < size[rv]:
                             ru, rv = rv, ru
@@ -68,50 +101,41 @@ def main():
                         rem -= 1
                         if not rem:
                             break
-                if not rem:
-                    break
-            if rem:
-                for e in over:
-                    u = e >> 16 & 65535
-                    v = e & 65535
-                    ru = parent[u]
-                    if ru != u:
-                        while parent[ru] != ru:
-                            ru = parent[ru]
-                        parent[u] = ru
-                    rv = parent[v]
-                    if rv != v:
-                        while parent[rv] != rv:
-                            rv = parent[rv]
-                        parent[v] = rv
-                    if ru != rv:
-                        if size[ru] < size[rv]:
-                            ru, rv = rv, ru
-                        parent[rv] = ru
-                        size[ru] += size[rv]
-                        total += e >> 32
-                        rem -= 1
-                        if not rem:
-                            break
+            while rem and oi < len(over):
+                w, u, v = over[oi]; oi += 1
+                ru = parent[u]
+                while parent[ru] != ru:
+                    ru = parent[ru]
+                parent[u] = ru
+                rv = parent[v]
+                while parent[rv] != rv:
+                    rv = parent[rv]
+                parent[v] = rv
+                if ru != rv:
+                    if size[ru] < size[rv]:
+                        ru, rv = rv, ru
+                    parent[rv] = ru
+                    size[ru] += size[rv]
+                    total += w
+                    rem -= 1
         else:
             s = n.bit_length()
             ss = s + s
             mask = (1 << s) - 1
+            it = map(int, toks); next(it); next(it)
             edges = [w << ss | u << s | v for u, v, w in zip(it, it, it)]
             edges.sort()
             for e in edges:
                 u = e >> s & mask
                 v = e & mask
                 ru = parent[u]
-                if ru != u:
-                    while parent[ru] != ru:
-                        ru = parent[ru]
-                    parent[u] = ru
+                while parent[ru] != ru:
+                    ru = parent[ru]
+                parent[u] = ru
                 rv = parent[v]
-                if rv != v:
-                    while parent[rv] != rv:
-                        rv = parent[rv]
-                    parent[v] = rv
+                while parent[rv] != rv:
+                    rv = parent[rv]
+                parent[v] = rv
                 if ru != rv:
                     if size[ru] < size[rv]:
                         ru, rv = rv, ru
@@ -124,5 +148,5 @@ def main():
         ans = total if not rem else -1
     open('/output/' + f[:-2] + 'out', 'w').write(str(ans))
 main()
-# Kruskal bucket/packed-sort paths; dense graphs take matrix Prim
-# grind2: dense gate m>40n, no measured regression elsewhere
+# bounded-weight bucket (sample-gated) with packed edges; unbounded: packed sort
+# grind3: bucket span 10/100/1000 gated by sample, packed u<<s|v, cold bounded +13~24%
