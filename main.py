@@ -12,8 +12,8 @@ def main():
         next(it)
         parent = list(range(n))
         size = [1] * n
-        total = 0
-        rem = n - 1
+        total=0
+        rem=n-1
         if sample and 5 * sum(len(t) == 1 for t in sample) >= len(sample):
             buckets = [[] for _ in range(10)]
             over = []
@@ -102,3 +102,4 @@ def main():
         ans = total if not rem else -1
     open('/output/' + f[:-2] + 'out', 'w').write(str(ans))
 main()
+# Kruskal: bucket path for small weights, packed-edge sort otherwise
