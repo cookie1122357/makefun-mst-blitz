@@ -5,6 +5,28 @@ def main():
     n = int(toks[0])
     if n == 1:
         ans = 0
+    elif len(toks) > 120 * n and n <= 2000:
+        # dense: matrix Prim; m > 40n  <=>  len(toks) = 2+3m > 120n
+        INF = 1 << 62
+        mat = [[INF] * n for _ in range(n)]
+        it = map(int, toks); next(it); next(it)
+        for u, v, w in zip(it, it, it):
+            if w < mat[u][v]:
+                mat[u][v] = w; mat[v][u] = w
+        dist = [INF] * n; dist[0] = 0
+        used = bytearray(n); total = 0; ans = -1
+        for _ in range(n):
+            d = min(dist); u = dist.index(d)
+            if d >= INF:
+                break
+            used[u] = 1; dist[u] = INF; total += d
+            row = mat[u]
+            for v in range(n):
+                w = row[v]
+                if w < dist[v] and not used[v]:
+                    dist[v] = w
+        else:
+            ans = total
     else:
         sample = toks[4:904:3]
         it = map(int, toks)
@@ -102,4 +124,5 @@ def main():
         ans = total if not rem else -1
     open('/output/' + f[:-2] + 'out', 'w').write(str(ans))
 main()
-# Kruskal: bucket path for small weights, packed-edge sort otherwise
+# Kruskal bucket/packed-sort paths; dense graphs take matrix Prim
+# grind2: dense gate m>40n, no measured regression elsewhere
